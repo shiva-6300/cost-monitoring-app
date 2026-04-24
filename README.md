@@ -577,10 +577,3 @@ MIT License — free to use, modify, and distribute.
 
 ---
 
-<div align="center">
-
-**Built with ⚡ Flask · 🔥 Prometheus · 📊 Grafana · 🐳 Docker · ☁️ AWS**
-
-If this helped you, give it a ⭐ on GitHub!
-
-</div>
