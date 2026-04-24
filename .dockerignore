@@ -1,0 +1,10 @@
+# .dockerignore — keeps the Docker build context clean
+__pycache__/
+*.pyc
+*.pyo
+.env
+.venv
+venv/
+*.zip
+.git/
+.DS_Store

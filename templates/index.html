@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cost Monitoring Dashboard</title>
+  <!-- Link to our CSS file in the static folder -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+  <div class="dashboard">
+
+    <!-- ── Header ── -->
+    <header class="header">
+      <div class="header-left">
+        <h1>⚡ Cost Monitor</h1>
+        <p class="subtitle">System Resource &amp; Cost Tracking · Live Feed</p>
+      </div>
+      <div class="status-badge">
+        <span class="status-dot"></span>
+        LIVE
+      </div>
+    </header>
+
+    <!-- ── Metric Cards ── -->
+    <div class="cards-grid">
+
+      <!-- CPU Card -->
+      <div class="card card--cpu">
+        <div class="card-icon-row">
+          <div class="card-icon">🖥️</div>
+          <span class="card-label">CPU Usage</span>
+        </div>
+        <div class="card-value" id="cpu-value">
+          --<span class="card-unit">%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="cpu-bar"></div>
+        </div>
+      </div>
+
+      <!-- Memory Card -->
+      <div class="card card--mem">
+        <div class="card-icon-row">
+          <div class="card-icon">💾</div>
+          <span class="card-label">Memory Usage</span>
+        </div>
+        <div class="card-value" id="mem-value">
+          --<span class="card-unit">%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="mem-bar"></div>
+        </div>
+      </div>
+
+      <!-- Cost Card -->
+      <div class="card card--cost">
+        <div class="card-icon-row">
+          <div class="card-icon">💰</div>
+          <span class="card-label">Est. Cost</span>
+        </div>
+        <div class="card-value" id="cost-value">
+          $--
+        </div>
+        <div class="progress-track" style="display:none;"></div>
+      </div>
+
+    </div>
+
+    <!-- ── Activity Log ── -->
+    <div class="log-panel">
+      <div class="log-header">
+        <span>▶</span> Activity Log
+      </div>
+      <div class="log-entries" id="log-entries">
+        <!-- Log lines are added by JavaScript -->
+      </div>
+    </div>
+
+    <!-- ── Footer ── -->
+    <p class="footer">Updates every 2 seconds · Formula: cost = (cpu × 0.02) + (mem × 0.01)</p>
+
+  </div>
+
+  <!-- ── JavaScript ── -->
+  <script>
+    // Keep at most 6 log lines visible
+    const MAX_LOG = 6;
+
+    // Helper: get current HH:MM:SS
+    function timeNow() {
+      return new Date().toLocaleTimeString('en-US', { hour12: false });
+    }
+
+    // Fetch metrics from our Flask API and update the UI
+    async function fetchMetrics() {
+      try {
+        // Call the backend endpoint
+        const response = await fetch('/api/metrics');
+        const data = await response.json();
+
+        const cpu  = data.cpu;
+        const mem  = data.memory;
+        const cost = data.cost;
+
+        // ── Update card values ──
+        document.getElementById('cpu-value').innerHTML  = `${cpu}<span class="card-unit">%</span>`;
+        document.getElementById('mem-value').innerHTML  = `${mem}<span class="card-unit">%</span>`;
+        document.getElementById('cost-value').textContent = `$${cost}`;
+
+        // ── Animate progress bars ──
+        document.getElementById('cpu-bar').style.width = `${cpu}%`;
+        document.getElementById('mem-bar').style.width = `${mem}%`;
+
+        // ── Append a new log entry ──
+        addLogEntry(cpu, mem, cost);
+
+      } catch (err) {
+        console.error('Failed to fetch metrics:', err);
+      }
+    }
+
+    // Add a single row to the activity log
+    function addLogEntry(cpu, mem, cost) {
+      const container = document.getElementById('log-entries');
+
+      // Build the log row element
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `
+        <span class="log-time">${timeNow()}</span>
+        <span class="log-cpu">CPU ${cpu}%</span>
+        <span class="log-mem">MEM ${mem}%</span>
+        <span class="log-cost">$${cost}</span>
+      `;
+
+      // Prepend (newest at top)
+      container.insertBefore(entry, container.firstChild);
+
+      // Trim old entries beyond MAX_LOG
+      while (container.children.length > MAX_LOG) {
+        container.removeChild(container.lastChild);
+      }
+    }
+
+    // ── Start polling ──
+    fetchMetrics();                          // First call immediately
+    setInterval(fetchMetrics, 2000);         // Then every 2 seconds
+  </script>
+
+</body>
+</html>

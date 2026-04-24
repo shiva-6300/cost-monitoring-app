@@ -1,0 +1,17 @@
+# prometheus/prometheus.yml
+# Prometheus scrape configuration
+
+global:
+  scrape_interval: 5s       # How often Prometheus polls each target
+  evaluation_interval: 5s   # How often rules are evaluated
+
+scrape_configs:
+  # ── Prometheus scrapes itself ──
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # ── Scrape our Flask app's /metrics endpoint ──
+  - job_name: "flask_app"
+    static_configs:
+      - targets: ["flask_app:5000"]   # Docker service name + port

@@ -1,0 +1,56 @@
+# docker-compose.yml
+# Spins up 3 services: Flask app, Prometheus, Grafana
+# Run: docker compose up --build
+
+version: "3.9"
+
+services:
+
+  # ── 1. Flask App ──────────────────────────────────────
+  flask_app:
+    build: .                        # Uses the Dockerfile in this directory
+    container_name: flask_app
+    ports:
+      - "5000:5000"                 # http://localhost:5000  → dashboard UI
+                                    # http://localhost:5000/metrics → Prometheus
+    restart: unless-stopped
+
+  # ── 2. Prometheus ────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.51.2
+    container_name: prometheus
+    ports:
+      - "9090:9090"                 # http://localhost:9090 → Prometheus UI
+    volumes:
+      # Mount our custom scrape config into the container
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+    depends_on:
+      - flask_app
+    restart: unless-stopped
+
+  # ── 3. Grafana ───────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.4.2
+    container_name: grafana
+    ports:
+      - "3000:3000"                 # http://localhost:3000 → Grafana UI
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin   # Change in production!
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      # Auto-provision Prometheus datasource
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      # Auto-load our pre-built dashboard JSON
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      # Persist Grafana data between restarts
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+# Named volume for Grafana persistence
+volumes:
+  grafana_data:
